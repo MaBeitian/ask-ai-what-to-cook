@@ -4,7 +4,7 @@
 > 个人菜谱 RAG 知识库 —— 基于 bge-m3 + Chroma 的本地语义检索工具
 
 [![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-Apache2.0-green.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/status-MVP-orange.svg)]()
 
 ## 简介
