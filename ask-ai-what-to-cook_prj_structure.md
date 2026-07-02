@@ -15,7 +15,7 @@
 | 项目名 | `ask-ai-what-to-cook` |
 | 文档版本 | `v0.1` |
 | 维护人 | `马北田` |
-| 最后更新 | `2026-07-01` |
+| 最后更新 | `2026-07-02` |
 | 配套代码版本 | `v0.1` |
 | 配套设计文档版本 | `v0.1` |
 
@@ -39,7 +39,7 @@
 | 主要开发 OS | `Windows 10/11` | 开发机 |
 | 目标硬件架构 | `x86_64` | — |
 | IDE | `VS Code` | — |
-| 必备工具链 | `git、Python 3.10+、Playwright（已装）` | — |
+| 必备工具链 | `git、uv、Python 3.10+` | — |
 
 ### 1.3 部署平台
 
@@ -68,8 +68,9 @@
 - `ingest.py` — 自研同步 + 查询逻辑
 
 **依赖版本固定策略**
-- `requirements.txt` 列出最低版本，**不锁 hash**
-- 重度依赖（chromadb、sentence-transformers）版本范围约束
+- `pyproject.toml` 声明依赖范围（`chromadb>=1.0`、`sentence-transformers>=4.0`）
+- `uv.lock` 锁定所有传递依赖的精确版本 + hash，确保可复现
+- 依赖隔离在 `.venv/` 虚拟环境，不污染全局 Python
 
 ### 1.5 配置与环境变量清单
 
@@ -113,10 +114,12 @@ ask-ai-what-to-cook/                                          # 项目根目录
 ├── Scripts/                                      # RAG 工具主目录
 │   ├── recipe_rag.py                             # ✅ CLI 入口（sync/query/status/rebuild + --help）
 │   ├── ingest.py                                 # ✅ 同步 + 查询逻辑（chromadb + sentence-transformers）
-│   ├── requirements.txt                          # ✅ 依赖清单
-│   ├── bge-m3 → C:\Users\USER\.cache\modelscope\models\Xorbits--bge-m3\snapshots\master  # ✅ Junction
+│   ├── bge-m3/                                   # ✅ Embedding 模型目录（gitignored，2.14GB）
 │   ├── state.json                                # ✅ 同步状态（每文件 mtime+size）
 │   └── chroma_db/                                # ✅ Chroma 持久化（自动生成）
+├── pyproject.toml                                # ✅ uv 依赖声明
+├── uv.lock                                       # ✅ uv 锁定文件（可复现）
+├── .venv/                                        # ✅ 虚拟环境（gitignored）
 ├── 菜谱模板.md                                    # 菜谱模板（来自 agent-markdown-templates-guidance skill）
 ├── ask-ai-what-to-cook_prj_structure.md                       # ✅ 本文档
 ├── ask-ai-what-to-cook_test_plan.md                           # ✅ 测试计划
@@ -134,7 +137,8 @@ ask-ai-what-to-cook/                                          # 项目根目录
 | `Scripts/bge-m3/` | Junction | Embedding 模型路径（junctions 指向 modelscope 缓存，节省 2.3GB） | agent | `SentenceTransformer` |
 | `Scripts/state.json` | 文件 | 同步状态记录（每文件 mtime+size+indexed_at） | `do_sync()` | `do_sync()` 增量检测 |
 | `Scripts/chroma_db/` | 目录 | Chroma 持久化（向量 + 元数据） | Chroma 客户端 | `get_chroma_collection()` |
-| `Scripts/requirements.txt` | 文件 | pip 依赖清单 | agent | 分发安装 |
+| `pyproject.toml` | 文件 | uv 依赖声明 | agent | `uv sync` |
+| `uv.lock` | 文件 | uv 锁定文件（精确版本 + hash） | `uv sync` | 确保可复现 |
 | `菜谱模板.md` | 文件 | 菜谱模板（带 `{{}}` / `!!` 标记） | agent | 用户新建菜谱时参考 |
 
 ### 2.4 结构化视图
@@ -185,19 +189,19 @@ recipe_rag.py ──import──> ingest.py ──import──> chromadb
 
 ```bash
 # 同步（手动触发）
-python Scripts/recipe_rag.py sync
+uv run Scripts/recipe_rag.py sync
 
 # 查询
-python Scripts/recipe_rag.py query "怎么做麻婆豆腐" --top-k 5
+uv run Scripts/recipe_rag.py query "怎么做麻婆豆腐" --top-k 5
 
 # 状态
-python Scripts/recipe_rag.py status
+uv run Scripts/recipe_rag.py status
 
 # 重建
-python Scripts/recipe_rag.py rebuild --confirm
+uv run Scripts/recipe_rag.py rebuild --confirm
 
 # 帮助
-python Scripts/recipe_rag.py --help
+uv run Scripts/recipe_rag.py --help
 ```
 
 **故障停机策略**：不适用（CLI 工具，无常驻进程）。
@@ -251,6 +255,7 @@ python Scripts/recipe_rag.py --help
 | 日期 | 变更内容 | 变更人 | 影响章节 |
 |------|---------|--------|---------|
 | 2026-07-01 | 初版 | 马北田 | 全篇 |
+| 2026-07-02 | 改用 uv 管理依赖，删除 requirements.txt | 马北田 | 1.2、1.4、2.2、2.3、2.5、5 |
 
 ---
 
@@ -260,7 +265,6 @@ python Scripts/recipe_rag.py --help
 
 | 优先级 | 任务 | 说明 |
 |--------|------|------|
-| 🟡 中 | 改用 uv 管理依赖 | 解决全局 pip 污染问题 |
 | 🟡 中 | 按 H2 切分 chunk | 粒度更细，"红烧肉食材" 精准召回 |
 | 🟢 低 | 营养估算回填 | 用本地食材库算卡路里 |
 | 🟢 低 | metadata filter | 支持"川菜"、"30 分钟内"过滤 |

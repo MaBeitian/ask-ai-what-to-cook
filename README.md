@@ -34,8 +34,10 @@
 ### 1. 装依赖
 
 ```bash
-pip install -r Scripts/requirements.txt
+uv sync
 ```
+
+> 本项目使用 [uv](https://docs.astral.sh/uv/) 管理依赖，`uv sync` 会自动创建 `.venv/` 虚拟环境并安装所有依赖。依赖版本锁定在 `uv.lock` 中，确保可复现。
 
 ### 2. 准备模型（首次）
 
@@ -77,7 +79,7 @@ Dishes/
 ### 4. 同步到 RAG
 
 ```bash
-python Scripts/recipe_rag.py sync
+uv run Scripts/recipe_rag.py sync
 ```
 
 首次会扫描所有 `.md`、embedding、入库。CPU 上 1000 道菜约 20 分钟。
@@ -85,8 +87,8 @@ python Scripts/recipe_rag.py sync
 ### 5. 查询
 
 ```bash
-python Scripts/recipe_rag.py query "怎么做麻婆豆腐"
-python Scripts/recipe_rag.py query "川菜" --top-k 5
+uv run Scripts/recipe_rag.py query "怎么做麻婆豆腐"
+uv run Scripts/recipe_rag.py query "川菜" --top-k 5
 ```
 
 返回 JSON：
@@ -108,11 +110,11 @@ python Scripts/recipe_rag.py query "川菜" --top-k 5
 ## CLI 子命令
 
 ```bash
-python Scripts/recipe_rag.py sync              # 同步 Dishes → RAG（手动触发）
-python Scripts/recipe_rag.py query "..."     # 查询
-python Scripts/recipe_rag.py status           # 查看状态
-python Scripts/recipe_rag.py rebuild --confirm # 清空重建
-python Scripts/recipe_rag.py --help           # 帮助
+uv run Scripts/recipe_rag.py sync              # 同步 Dishes → RAG（手动触发）
+uv run Scripts/recipe_rag.py query "..."     # 查询
+uv run Scripts/recipe_rag.py status           # 查看状态
+uv run Scripts/recipe_rag.py rebuild --confirm # 清空重建
+uv run Scripts/recipe_rag.py --help           # 帮助
 ```
 
 ## 目录结构
@@ -123,7 +125,8 @@ ask-ai-what-to-cook/
 ├── Scripts/
 │   ├── recipe_rag.py           # CLI 入口
 │   ├── ingest.py               # 同步 + 查询逻辑
-│   ├── requirements.txt        # 依赖清单
+│   ├── pyproject.toml         # uv 依赖声明
+│   ├── uv.lock                # 锁定依赖版本（可复现）
 │   ├── state.json              # 同步状态（gitignored）
 │   ├── chroma_db/              # Chroma 持久化（gitignored）
 │   └── bge-m3/                 # Embedding 模型（gitignored, 2.24GB）
@@ -131,7 +134,10 @@ ask-ai-what-to-cook/
 ├── ask-ai-what-to-cook_prj_structure.md    # 设计文档
 ├── ask-ai-what-to-cook_test_plan.md        # 测试计划
 ├── README.md                   # 本文档
-└── .gitignore
+├── pyproject.toml             # uv 依赖声明
+├── uv.lock                    # 锁定依赖版本（可复现）
+├── .venv/                     # 虚拟环境（gitignored）
+├── .gitignore
 ```
 
 ## 设计决策
@@ -143,7 +149,7 @@ ask-ai-what-to-cook/
 | 同步触发 | 手动 `sync` |
 | 向量库 | Chroma（本地持久化）|
 | Embedding | bge-m3（中文 SOTA，max_seq_length=512）|
-| 依赖管理 | 全局 pip（暂未引入 uv）|
+| 依赖管理 | uv（虚拟环境隔离 + uv.lock 锁定）|
 
 详见 [ask-ai-what-to-cook_prj_structure.md](./ask-ai-what-to-cook_prj_structure.md)。
 
@@ -153,7 +159,7 @@ CLI 输出标准 JSON，可被任何 agent 调用：
 
 ```bash
 # agent 拿到结果后，再喂给 LLM 合成答案
-RESULT=$(python Scripts/recipe_rag.py query "今天吃什么")
+RESULT=$(uv run Scripts/recipe_rag.py query "今天吃什么")
 echo "$RESULT" | jq '.results[0].file_path'  # 拿到菜谱路径
 ```
 
@@ -168,7 +174,7 @@ echo "$RESULT" | jq '.results[0].file_path'  # 拿到菜谱路径
 - [ ] 按 H2 切分 chunk（粒度更细）
 - [ ] metadata filter（川菜、30 分钟内）
 - [ ] 营养估算回填
-- [ ] 改用 uv 管理依赖
+- [x] 改用 uv 管理依赖（已完成）
 - [ ] 增量 sync 全面测试
 
 详见 [ask-ai-what-to-cook_test_plan.md](./ask-ai-what-to-cook_test_plan.md)。

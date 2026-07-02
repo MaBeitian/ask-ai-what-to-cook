@@ -48,7 +48,7 @@ metadata:
 ### 1. 查询菜谱（主命令）
 
 ```bash
-python Scripts/recipe_rag.py query "怎么做红烧肉" --top-k 5
+uv run Scripts/recipe_rag.py query "怎么做红烧肉" --top-k 5
 ```
 
 输出 JSON（stdout）：
@@ -76,7 +76,7 @@ python Scripts/recipe_rag.py query "怎么做红烧肉" --top-k 5
 ### 2. 同步菜谱库到 RAG（手动触发）
 
 ```bash
-python Scripts/recipe_rag.py sync
+uv run Scripts/recipe_rag.py sync
 ```
 
 **触发时机**：
@@ -90,7 +90,7 @@ python Scripts/recipe_rag.py sync
 ### 3. 查看状态
 
 ```bash
-python Scripts/recipe_rag.py status
+uv run Scripts/recipe_rag.py status
 ```
 
 显示 DB 文件数 / Dishes 文件数 / 孤儿文件等。
@@ -98,7 +98,7 @@ python Scripts/recipe_rag.py status
 ### 4. 清空重建
 
 ```bash
-python Scripts/recipe_rag.py rebuild --confirm
+uv run Scripts/recipe_rag.py rebuild --confirm
 ```
 
 **警告**：会清空 `chroma_db/` 和 `state.json`，下次 `sync` 会重新 embedding 全部菜谱（CPU 上约 20 分钟）。
@@ -106,9 +106,9 @@ python Scripts/recipe_rag.py rebuild --confirm
 ## CLI 帮助
 
 ```bash
-python Scripts/recipe_rag.py --help
-python Scripts/recipe_rag.py sync --help
-python Scripts/recipe_rag.py query --help
+uv run Scripts/recipe_rag.py --help
+uv run Scripts/recipe_rag.py sync --help
+uv run Scripts/recipe_rag.py query --help
 ```
 
 ## 输入参数
@@ -141,7 +141,7 @@ python Scripts/recipe_rag.py query --help
 import subprocess, json
 
 result = subprocess.run(
-    ["python", "Scripts/recipe_rag.py", "query", "今天吃什么", "--top-k", "5"],
+    ["uv", "run", "Scripts/recipe_rag.py", "query", "今天吃什么", "--top-k", "5"],
     capture_output=True, text=True
 )
 data = json.loads(result.stdout)
@@ -167,20 +167,20 @@ for r in data["results"]:
 
 **关键依赖**：
 
-- `chromadb>=0.4,<1.0`
-- `sentence-transformers>=2.7,<4.0`
+- `chromadb>=1.0`
+- `sentence-transformers>=4.0`
 - `bge-m3` 模型（2.14GB，gitignore 排除，需单独下到 `Scripts/bge-m3/`）
 
 **下载方法（首次部署）**：
 
 ```bash
 # 方式 A：ModelScope 魔搭社区（国内推荐）
-pip install -U modelscope
-python -c "from modelscope import snapshot_download; snapshot_download('Xorbits/bge-m3', local_dir='Scripts/bge-m3')"
+uv pip install -U modelscope
+uv run python -c "from modelscope import snapshot_download; snapshot_download('Xorbits/bge-m3', local_dir='Scripts/bge-m3')"
 
 # 方式 B：HuggingFace
-pip install -U huggingface_hub
-huggingface-cli download BAAI/bge-m3 --local-dir Scripts/bge-m3
+uv pip install -U huggingface_hub
+uv run huggingface-cli download BAAI/bge-m3 --local-dir Scripts/bge-m3
 ```
 
 ## 常见错误
@@ -189,8 +189,8 @@ huggingface-cli download BAAI/bge-m3 --local-dir Scripts/bge-m3
 |------|------|------|
 | `ModuleNotFoundError: ingest` | 脚本不在 Scripts/ 下 | 必须从项目根目录运行 |
 | `model.safetensors not found` | `Scripts/bge-m3/` 缺失或损坏 | 重新下载 bge-m3（见上方「下载方法」） |
-| 查询返回空数组 | Dishes 下没文件 / 还没 sync | 跑 `python Scripts/recipe_rag.py sync` |
-| Chroma 损坏 | 异常中断导致 | `python Scripts/recipe_rag.py rebuild --confirm` |
+| 查询返回空数组 | Dishes 下没文件 / 还没 sync | 跑 `uv run Scripts/recipe_rag.py sync` |
+| Chroma 损坏 | 异常中断导致 | `uv run Scripts/recipe_rag.py rebuild --confirm` |
 
 ## 项目文件结构
 
@@ -203,8 +203,10 @@ ask-ai-what-to-cook/
 │   ├── SKILL.md             ← 本文件
 │   ├── bge-m3/              ← Embedding 模型（gitignored）
 │   ├── chroma_db/           ← 向量库（gitignored）
-│   ├── state.json           ← 同步状态（gitignored）
-│   └── requirements.txt
+│   └── state.json           ← 同步状态（gitignored）
+├── pyproject.toml           ← uv 依赖声明
+├── uv.lock                  ← 锁定依赖版本（可复现）
+├── .venv/                   ← 虚拟环境（gitignored）
 ├── ask-ai-what-to-cook_prj_structure.md  ← 设计文档
 ├── ask-ai-what-to-cook_test_plan.md      ← 测试计划
 └── README.md
