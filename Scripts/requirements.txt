@@ -1,0 +1,12 @@
+﻿# ask-ai-what-to-cook Recipe RAG - Runtime Dependencies
+# Tested with Python 3.10+ on Windows 10/11
+#
+# 安装: pip install -r Scripts/requirements.txt
+#
+# 依赖说明:
+#   - chromadb: 向量数据库（本地持久化）
+#   - sentence-transformers: Embedding 模型加载和推理
+#   - bge-m3 模型: 不在此处安装，需单独下载（脚本自动通过 junction 引用）
+
+chromadb>=0.4,<1.0
+sentence-transformers>=2.7,<4.0
